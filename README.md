@@ -1,99 +1,220 @@
-# Job Pulse Sourcing
+# Job Pulse Sourcing (v2)
 
-Job Pulse monitors public company career boards every hour and sends newly
-discovered US software, data, and AI/ML engineering opportunities to a Google
-Sheet. It is designed to run in a public GitHub repository without storing any
-applicant profile, resume, contact details, or application history in Git.
-
-## Current coverage
-
-The collector supports:
-
-- Greenhouse
-- Lever
-- Ashby
-- Workday
-- Amazon Jobs
-- SmartRecruiters
-- Workable
-- Recruitee
-
-The registry in `config/companies.yaml` determines which employers are scanned.
-Adding fetcher code alone does not add coverage; an employer must also be present
-in the registry with a valid ATS token.
+Job Pulse monitors public company career boards every hour and appends newly discovered,
+relevant **US** software, AI/ML, data and quant roles (internship, new-grad and early-career)
+to a Google Sheet. It runs on GitHub Actions at zero cost and stores no applicant profile,
+resume, contact details or application history in Git.
 
 ## Pipeline
 
 ```text
-companies.yaml
-  -> concurrent public ATS requests
-  -> normalize jobs
-  -> reject explicit non-US and clearly ineligible roles
-  -> retain uncertain roles as Review
-  -> deduplicate using company + ATS job ID
-  -> append new candidates to Google Sheets
+config/companies.yaml (schema v2, ~340 approved employers)
+  -> registry loader: only active + eligible + verified-source companies are scanned
+  -> public career-source requests (per-host pacing and circuit breakers, bounded retries,
+     no retry on HTTP 429, bot challenges reported and never bypassed)
+  -> title gate (role family + seniority)
+  -> descriptions fetched only for title-passing jobs, within a per-source budget
+  -> mandatory gates: strict US-only location (fail closed) -> job-level restrictions
+     (sponsorship denial, citizenship / clearance / export control) -> education ->
+     experience (<= 3 years required) -> explicit graduation window
+  -> application priority (HIGH / MEDIUM / REVIEW)
+  -> de-duplication (job key, v1 keys, application URL, requisition number)
+  -> Discovery label (Baseline / New), availability tracking, append to Google Sheets
+  -> health report (coverage, completeness, rejections, failures)
 ```
 
-The system does not assume that an unknown location is in the United States.
-Explicit US locations are marked `Apply`, ambiguous locations such as plain
-`Remote` are marked `Review`, and explicit foreign locations are discarded.
+## Eligibility gates
+
+Every gate is mandatory; failing one rejects the job with a recorded stage and reason.
+
+- **Location:** structured country fields first, then case-sensitive state codes, full state
+  names, and known US hubs. Ambiguous, placeholder, generic-remote and foreign locations are
+  rejected. This also applies to jobs whose description could not be loaded.
+- **Restrictions:** explicit sponsorship denials, "without sponsorship now or in the future",
+  citizenship, security clearance and export-control requirements. Silence is allowed.
+- **Education** (`job_pulse/education.py`): rejects mandatory requirements that exclude the
+  candidate's degree — a completed PhD with no alternative, current PhD enrollment, a title
+  that targets PhD candidates, or current undergraduate enrollment for a graduate student.
+  "Master's or PhD", "PhD or equivalent experience" and "PhD preferred" are accepted, and a
+  bare mention of PhDs is not a requirement.
+- **Experience:** more than 3 required years is rejected (preferred years do not reject).
+- **Graduation window:** an explicit window that excludes the candidate's expected date.
+
+### Candidate profile (kept out of the repository)
+
+| Variable | Values | Without it |
+|---|---|---|
+| `SOURCING_DEGREE` | `bachelors`, `masters` or `phd` | education filter disabled |
+| `SOURCING_GRADUATION` | `YYYY-MM` | graduation-window filter disabled |
+
+In GitHub Actions these come from repository **secrets**, which are masked in logs (variables
+are not masked, and workflow logs of a public repository are public). The run report states
+which profile filters were enabled, never their values.
+
+## Priority
+
+Priority orders eligible jobs; it never admits an ineligible one (`job_pulse/priority.py`).
+
+| Priority | Rule (first match wins) |
+|---|---|
+| REVIEW | description missing or partial; education requirement ambiguous |
+| HIGH | internship, new-grad / university / entry-level title, Engineer I and equivalents |
+| MEDIUM | Engineer II and equivalents |
+| HIGH | explicitly requires 0-2 years |
+| MEDIUM | explicitly requires more than 2 and up to 3 years |
+| REVIEW | no level in the title and no experience requirement (uncertain seniority), or only high preferred years |
+
+## Description completeness
+
+Each evaluated job records where its description came from (`listing`, `detail`, `summary`,
+`none`) and its status:
+- **complete:** at least 300 characters of text.
+- **partial:** a summary or short text.
+- **missing:** not loaded.
+
+A complete description that says nothing about sponsorship is complete. A job evaluated without
+a complete description passes the same gates on the text available, but its priority is REVIEW.
+
+When a description fetch is over the per-source budget, or a host starts refusing requests, the
+job is deferred rather than rejected, so a later run picks it up. The fetch order rotates hourly.
+
+## De-duplication
+
+A job is only a duplicate on strong evidence:
+- the same job key (`<registry id>:<ATS job id>`), including v1 keys already in the sheet;
+- the same canonical application URL (tracking parameters removed);
+- the same employer requisition number. One requisition posted separately per location gives one
+  row, and the other locations are listed in its notes;
+- within one run, identical title, location and description on a different career board.
+
+Different requisitions with the same title and location are separate jobs and are kept. If their
+descriptions are also identical, the row is annotated "possible repost".
+
+There are limits across runs:
+- Repost detection relies on URLs and requisition numbers. Lever, Ashby, Eightfold and Amazon do
+  not expose a requisition number, so a repost under a new id and URL counts as a new job.
+- Descriptions of earlier jobs are not stored.
+
+## Baseline, discovery and availability
+
+The first successful v2 scan is the baseline: every eligible open job is recorded with
+`Discovery = Baseline`. Baseline jobs are real opportunities, but they are not newly posted and
+no notifications are sent for them; v2 sends no notifications at all.
+
+Later jobs are `New`. When an employer yields rows for the first time (for example, a source
+that started working later), its jobs are `Baseline` unless the ATS gives a reliable posting date
+after tracking began. `Posted` is the ATS's own date (blank when unreliable); `Discovered` is when
+the tracker first saw the job, and it is never overwritten.
+
+Closed-job tracking writes only the `Availability` and `Last Seen` cells:
+- Only sources that list a whole board (Greenhouse, Ashby, Lever, Workable, Recruitee,
+  SmartRecruiters, Goldman Sachs, D. E. Shaw), and only when fully scanned in the current run,
+  count as evidence.
+- A job missing from such a listing becomes `Not seen since <date>`. It becomes
+  `Possibly closed` after a second complete scan at least 2 days later, and `Open` again if it
+  reappears.
+- Failed, empty, partial and query-based scans never change availability.
+- Rows are never deleted, and the Status column is never written.
+
+## Employer registry
+
+`config/companies.yaml` is self-contained: nothing outside `config/` is needed at runtime. Each
+employer records:
+- sector and size;
+- careers URL and ATS source;
+- `source_status`;
+- sponsorship class and evidence;
+- `active`.
+
+| Class | Meaning |
+|---|---|
+| `SPONSOR_CONFIRMED` | official career portal (posting or careers policy) states US visa sponsorship |
+| `SPONSOR_CONDITIONAL` | official source states case-by-case / conditional sponsorship |
+| `HISTORICAL_SPONSOR` | traceable recent H-1B filing evidence, no known company-wide denial |
+
+Evidence types stay distinct:
+- `career_portal`;
+- `uscis_approvals` (approved petitions);
+- `dol_lca` (certified Labor Condition Applications, a prerequisite filing, not an approval).
+
+DOL figures: h1b.report open data (CC BY 4.0) derived from DOL OFLC disclosure files.
+
+`source_status` is one of `verified`, `verified_empty`, `rate_limited` (the host refused this
+client before the source could be verified), `needs_adapter`, `blocked` or `unresolved`.
+
+Supported sources:
+- Greenhouse, Lever (US + EU), Ashby, Workable, Recruitee
+- Workday (tenant/site/shard, with a server-side US country facet when the tenant offers one)
+- Amazon Jobs, SmartRecruiters
+- Eightfold (v2 and PCSX), Oracle Cloud Recruiting
+- Goldman Sachs (public role-search API)
+- Apple (public search and job pages)
+- IBM (public search API; summaries only)
+- D. E. Shaw (careers page)
+
+```bash
+python scripts/registry_health.py --only <id>      # non-destructive source check
+python scripts/registry_health.py --pending        # also probe unverified Workday tenants
+```
+
+## Coverage reporting
+
+Each run's `health.md` / `health.json` reports configured active employers separately from the
+outcome of the run:
+
+| Outcome | Meaning |
+|---|---|
+| successfully scanned | listing loaded and every candidate evaluated |
+| partially scanned | listing loaded but some descriptions were deferred or refused |
+| empty | valid board with no postings |
+| failed | rate limited, bot challenge, forbidden, timeout, HTTP or parse error |
+
+Query-scoped sources that reached their page cap are listed separately. The report also gives
+coverage by sector, description completeness by ATS, rejections by stage, priority counts and
+runtime.
+
+## Google Sheet
+
+Rows are inserted at row 2 and mapped by header name.
+- Manual columns (Status, Applied Date, Notes, Resume) are never written.
+- `Classification` holds the priority, and `Classification Reason` says why.
+- Six columns are appended to the v1 header by `--migrate-sheet-header`, which is additive and
+  needed once: Role Category, Level / Experience, Employment Type, Discovery, Availability and
+  Last Seen.
+- Row 1 is never rewritten.
+
+Secrets (GitHub Actions only): `GOOGLE_SERVICE_ACCOUNT_JSON`, `SHEET_ID`, and optionally
+`SOURCING_DEGREE` and `SOURCING_GRADUATION`.
+
+## Workflows
+
+| Workflow | Trigger | Sheets access |
+|---|---|---|
+| `validate-v2` | push to `sourcing-v2` | none: tests, registry validation, source health and a live dry run, uploaded as artifacts |
+| `registry-health` | manual | none |
+| `scan` | manual (hourly schedule added at deployment) | production only when `dry_run` is false |
+
+## Running locally
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m unittest discover -s tests -t .
+.venv/bin/python main.py --dry-run --out out --state out/state.json   # live, read-only, no Sheets
+```
+
+Dry runs write:
+- `out/feed.csv` and `out/accepted.json`;
+- `out/rejected.csv`;
+- `out/health.{json,md}`.
+
+With `--state`, repeated dry runs exercise de-duplication, baseline and availability.
 
 ## Privacy boundary
 
 This public repository must never contain:
+- personal contact information, resumes or work authorization documents;
+- application answers or history;
+- the candidate profile values;
+- service-account JSON or API keys.
 
-- Personal contact information
-- Resume source files or generated resumes
-- Work authorization documents
-- Application answers or history
-- Google service-account JSON
-- API keys or database credentials
-
-Credentials belong only in GitHub Actions Secrets. Resume tailoring and form
-autofill belong in a separate private repository.
-
-## Google Sheet setup
-
-1. Create a Google Sheet and copy its ID from the URL.
-2. Enable the Google Sheets API in a Google Cloud project.
-3. Create a service account and download its JSON key.
-4. Share the Sheet with the service-account email as Editor.
-5. Add these GitHub Actions secrets:
-   - `GOOGLE_SERVICE_ACCOUNT_JSON`
-   - `SHEET_ID`
-6. Trigger the `scan` workflow manually once, then let the hourly cron run.
-
-The workflow runs at minute 17 of every hour to reduce scheduling congestion.
-GitHub scheduled workflows can still start late, so `Discovered` is the actual
-first-seen timestamp rather than an assertion about the employer's publish time.
-
-## Adding a company
-
-Add one record to `config/companies.yaml`:
-
-```yaml
-- {name: Stripe, ats: greenhouse, token: stripe}
-```
-
-The token normally comes from the employer's hosted career-board URL. Run the
-verification script after a larger registry change:
-
-```bash
-python scripts/verify_companies.py
-```
-
-## Local verification
-
-```bash
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
-```
-
-To perform a live local scan, also export `GOOGLE_SERVICE_ACCOUNT_JSON` and
-`SHEET_ID`, then run `python main.py`.
-
-## Next coverage work
-
-The initial uploaded registry contains 224 companies and is heavily weighted
-toward Greenhouse. The next milestone is to expand and verify the registry,
-especially for Lever, Workday, SmartRecruiters, iCIMS, and Eightfold employers.
+Research datasets and HTTP caches stay in the gitignored `research/` folder.

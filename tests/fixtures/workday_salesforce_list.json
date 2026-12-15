@@ -1,0 +1,35 @@
+{
+ "url": "https://salesforce.wd12.myworkdayjobs.com/wday/cxs/salesforce/External_Career_Site/jobs",
+ "body": {
+  "total": 3,
+  "jobPostings": [
+   {
+    "title": "Agentic Customer Success Manager, Senior Manager (Regrello)",
+    "externalPath": "/job/California---San-Francisco/Agentic-Customer-Success-Manager--Senior-Manager_JR343794",
+    "locationsText": "9 Locations",
+    "postedOn": "Posted Today",
+    "bulletFields": [
+     "JR343794"
+    ]
+   },
+   {
+    "title": "Principal Software Engineer - NetSec DDoS",
+    "externalPath": "/job/California---San-Francisco/Principal-Software-Engineer---NetSec-DDoS_JR371709-1",
+    "locationsText": "California - San Francisco",
+    "postedOn": "Posted Today",
+    "bulletFields": [
+     "JR371709"
+    ]
+   },
+   {
+    "title": "Prime Named Account Executive",
+    "externalPath": "/job/Brazil---Sao-Paulo/Prime-Named-Account-Executive_JR370675",
+    "locationsText": "Brazil - Sao Paulo",
+    "postedOn": "Posted Today",
+    "bulletFields": [
+     "JR370675"
+    ]
+   }
+  ]
+ }
+}

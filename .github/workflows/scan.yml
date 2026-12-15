@@ -1,5 +1,11 @@
 name: scan
 
+# Production scanner. The hourly schedule is intentionally NOT enabled yet: deployment adds the
+# `schedule` trigger below after the manual dry run and the sheet header migration are approved.
+#
+#   schedule:
+#     - cron: "17 * * * *"   # hourly, offset from minute zero; runs only on the default branch
+
 permissions:
   contents: read
 
@@ -8,24 +14,51 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  schedule:
-    # Offset from minute zero because GitHub's scheduler is busiest there.
-    - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (no Google Sheets reads or writes)"
+        type: boolean
+        default: true
+      migrate_sheet_header:
+        description: "Append the v2 columns to the sheet header (additive; needed once)"
+        type: boolean
+        default: false
 
 jobs:
   scan:
-    timeout-minutes: 15
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
-      - run: python main.py
+      - run: python -m unittest discover -s tests -t . -v
+      - name: Scan (dry run)
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: python main.py --dry-run --out out
+        env:
+          SOURCING_DEGREE: ${{ secrets.SOURCING_DEGREE }}
+          SOURCING_GRADUATION: ${{ secrets.SOURCING_GRADUATION }}
+      - name: Scan
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
+        run: python main.py --out out ${{ inputs.migrate_sheet_header && '--migrate-sheet-header' || '' }}
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
+          SOURCING_DEGREE: ${{ secrets.SOURCING_DEGREE }}
+          SOURCING_GRADUATION: ${{ secrets.SOURCING_GRADUATION }}
+      - name: Upload health report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-health
+          path: |
+            out/health.json
+            out/health.md
+          retention-days: 7

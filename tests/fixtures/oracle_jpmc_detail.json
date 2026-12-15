@@ -1,0 +1,15 @@
+{
+ "url": "https://jpmc.fa.oraclecloud.com/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id=%22210813946%22,siteNumber=CX_1001",
+ "body": {
+  "items": [
+   {
+    "Id": "210813946",
+    "Title": "Principal Software Engineer",
+    "ExternalDescriptionStr": "<div><div><div><p>If you are looking for a game-changing career, working for one of the world's leading financial institutions, you’ve come to the right place.&nbsp;</p><p>As a <strong>Principal Software Engineer</strong> at JPMorgan Chase within the <strong>Consumer and Community Banking</strong>, you provide expertise and engineering excellence as an integral part of an agile team to enhance, build, and deliver trusted market-leading technology products in a secure, stable, and scalable way. Leverage your advanced technical capabilities in <strong>Core Java, AWS, and Artificial Intelligence / Machine Learning</strong> and collaborate with colleagues across the organization to drive best-in-class outcomes across various technologies to support one or more of the firm's portfolios.</p><p><strong>Job responsibilities</strong></p><ul><li>Creates complex and scalable coding frameworks in <strong>Core Java (Java 17/21+)</strong> using Spring Boot, Spring Cloud, Spring AI, and reactive programming paradigms, applying appropriate software design frameworks to deliver highly distributed, cloud-native systems on <strong>AWS</strong>.</li><li>Architects and delivers <strong>enterprise-grade AI/ML and Generative AI solutions</strong> — including LLMs, Retrieval-Augmented Generation (RAG), vector search, embeddings, agentic workflows, prompt engineering, fine-tuning, and MLOps — leveraging <strong>Amazon Bedrock, SageMaker, OpenSearch, Lambda, ECS/EKS, API Gateway, and Step Functions</strong> to deliver measurable business outcomes at scale.</li><li>Develops secure and high-quality production code, and reviews and debugs code written by others across Core Java, AWS cloud services, and AI/ML codebases.</li><li>Architects and governs <strong>agentic AI-enabled engineering workflows</strong> (using enterprise-authorized tools within the work environment) to improve delivery speed, code quality, and operational outcomes at scale (e.g., AI-driven PR review assistance, test generation/maintenance, release readiness checks, incident triage and root-cause acceleration), while defining guardrails for validation, security, resiliency, and reuse across teams.</li><li>Applies knowledge of tools within the Software Development Life Cycle toolchain, including enterprise-authorized AI-assisted development and automation capabilities, to improve the value realized by automation at scale.</li><li>Advises cross-functional teams on technological matters within domain of expertise acros",
+    "PrimaryLocation": "Hyderabad, Telangana, India",
+    "ExternalQualificationsStr": "",
+    "ExternalResponsibilitiesStr": ""
+   }
+  ]
+ }
+}

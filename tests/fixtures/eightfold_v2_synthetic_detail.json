@@ -1,0 +1,9 @@
+{
+ "url": "https://careers.example.com/api/apply/v2/jobs/9001?domain=example.com",
+ "body": {
+  "_synthetic": true,
+  "id": 9001,
+  "job_description": "<p>Train models. 2+ years of experience required.</p>",
+  "canonicalPositionUrl": "https://careers.example.com/careers/job/9001"
+ }
+}

@@ -1,0 +1,68 @@
+name: validate-v2
+
+# Read-only validation of the Sourcing v2 development branch. Triggered by pushes to the branch
+# (workflow_dispatch would require the file on the default branch). It never touches Google
+# Sheets: no Sheets credentials are referenced, and main.py runs with --dry-run.
+
+on:
+  push:
+    branches: [sourcing-v2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-v2
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Validate registry
+        run: |
+          python - <<'EOF'
+          from collections import Counter
+          from job_pulse.registry import load_registry, scannable
+          companies = load_registry()
+          active = scannable(companies)
+          print(f"approved={len(companies)} active={len(active)}")
+          print("source_status:", dict(Counter(c.source_status for c in companies)))
+          print("active ATS:", dict(Counter(c.ats for c in active)))
+          EOF
+
+      - name: Source health (read-only probe, includes unverified Workday tenants)
+        run: python scripts/registry_health.py --pending --json out/registry_health.json
+
+      - name: Live read-only scan (dry run, no Sheets)
+        run: python main.py --dry-run --out out
+        env:
+          # Optional candidate profile; secrets are masked in logs. Unset -> those filters are disabled.
+          SOURCING_DEGREE: ${{ secrets.SOURCING_DEGREE }}
+          SOURCING_GRADUATION: ${{ secrets.SOURCING_GRADUATION }}
+
+      - name: Upload validation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sourcing-v2-validation
+          path: |
+            out/health.json
+            out/health.md
+            out/feed.csv
+            out/rejected.csv
+            out/registry_health.json
+          retention-days: 7

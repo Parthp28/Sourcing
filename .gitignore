@@ -9,3 +9,42 @@ __pycache__/
 config/companies.yaml.bak
 .pytest_cache/
 .coverage
+
+# --- Privacy and credential protection (public repository) ---
+# Credentials: these belong only in GitHub Actions secrets.
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*credentials*.json
+*service-account*.json
+*service_account*.json
+client_secret*.json
+token.json
+secrets/
+
+# Personal / resume material must never enter this repo.
+resume_data/
+resumes/
+*.docx
+*.pdf
+*.tex
+candidate_profile*
+profile.json
+career-evidence*
+claim-approvals*
+
+# Local-only research (unreviewed licensing / personal notes). Review before un-ignoring.
+research/
+
+# Local tooling and caches
+.venv/
+venv/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+*.log
+
+# Local dry-run outputs
+out/

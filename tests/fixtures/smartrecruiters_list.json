@@ -1,0 +1,224 @@
+{
+ "url": "https://api.smartrecruiters.com/v1/companies/servicenow/postings?limit=100&offset=0",
+ "body": {
+  "offset": 0,
+  "limit": 100,
+  "totalFound": 2,
+  "content": [
+   {
+    "id": "744000166240314",
+    "name": "Sales Operations Manager",
+    "uuid": "a488636d-5cd5-43f4-af43-e35563b09251",
+    "jobAdId": "ccdba97a-f464-4933-bdf4-b53ae6ff4432",
+    "defaultJobAd": true,
+    "refNumber": "JB0076182",
+    "company": {
+     "identifier": "ServiceNow",
+     "name": "ServiceNow"
+    },
+    "releasedDate": "2026-12-09T14:28:53.054Z",
+    "location": {
+     "city": "New York",
+     "region": "NEW YORK",
+     "country": "us",
+     "address": "50 Hudson Yards, 74th Floor",
+     "postalCode": "10001",
+     "remote": true,
+     "hybrid": false,
+     "fullLocation": "New York, NEW YORK, United States"
+    },
+    "industry": {
+     "id": "it_and_services",
+     "label": "Information Technology And Services"
+    },
+    "department": {},
+    "function": {
+     "id": "sales",
+     "label": "Sales"
+    },
+    "typeOfEmployment": {
+     "id": "permanent",
+     "label": "Full-time"
+    },
+    "experienceLevel": {
+     "id": "not_applicable",
+     "label": "Not Applicable"
+    },
+    "customField": [
+     {
+      "fieldId": "60345fa28b4ba8595bef1863",
+      "fieldLabel": "Recruiting Team",
+      "valueId": "professional",
+      "valueLabel": "Professional"
+     },
+     {
+      "fieldId": "60345d5c5165a31b17288279",
+      "fieldLabel": "Region",
+      "valueId": "722a833b93e4437798309f43c0d25990",
+      "valueLabel": "AMS - North America and Canada"
+     },
+     {
+      "fieldId": "6034601b43915a29a4b3389b",
+      "fieldLabel": "Job Location",
+      "valueId": "L_RMTE_NYC",
+      "valueLabel": "Remote, NY (NY Metro)(L_RMTE_NYC)"
+     },
+     {
+      "fieldId": "60345e1a0b24a127cbdfa148",
+      "fieldLabel": "Employee Type",
+      "valueId": "0082f6cbe6154da19322cbab1f6aa5af",
+      "valueLabel": "Regular"
+     },
+     {
+      "fieldId": "COUNTRY",
+      "fieldLabel": "Country/Region",
+      "valueId": "us",
+      "valueLabel": "United States"
+     },
+     {
+      "fieldId": "5f63a78f1dae5c5c4e54ba2a",
+      "fieldLabel": "Brands",
+      "valueId": "default",
+      "valueLabel": "ServiceNow"
+     },
+     {
+      "fieldId": "603462175165a31b1728827d",
+      "fieldLabel": "Cost Center",
+      "valueId": "CC3046",
+      "valueLabel": "3046 Armis Sales Operations"
+     },
+     {
+      "fieldId": "618ed92b8f5e5f110e5bfb95",
+      "fieldLabel": "Work Persona",
+      "valueId": "5530c877-6b63-4bf5-bde8-215ef35bf172",
+      "valueLabel": "Flexible or Remote"
+     },
+     {
+      "fieldId": "690cc0e8c682c3dbadaa7d73",
+      "fieldLabel": "Job Posting Type",
+      "valueId": "professional",
+      "valueLabel": "Professional"
+     }
+    ],
+    "visibility": "PUBLIC",
+    "ref": "https://api.smartrecruiters.com/v1/companies/servicenow/postings/744000166240314",
+    "language": {
+     "code": "en",
+     "label": "English",
+     "labelNative": "English (US)"
+    }
+   },
+   {
+    "id": "744000166210849",
+    "name": "Enterprise Sales Associate",
+    "uuid": "037701bc-f56b-4982-987e-a2e96fcf10a6",
+    "jobAdId": "b5bbfb50-caa4-4760-aec2-687a434b9324",
+    "defaultJobAd": true,
+    "refNumber": "JB0078141",
+    "company": {
+     "identifier": "ServiceNow",
+     "name": "ServiceNow"
+    },
+    "releasedDate": "2026-12-09T11:55:53.385Z",
+    "location": {
+     "city": "Milan",
+     "country": "it",
+     "address": "9 Via Giuseppe Mazzini",
+     "postalCode": "20123",
+     "remote": true,
+     "hybrid": false,
+     "fullLocation": "Milan, , Italy"
+    },
+    "industry": {
+     "id": "it_and_services",
+     "label": "Information Technology And Services"
+    },
+    "department": {
+     "id": "2294208",
+     "label": "Sales"
+    },
+    "function": {
+     "id": "sales",
+     "label": "Sales"
+    },
+    "typeOfEmployment": {
+     "id": "permanent",
+     "label": "Full-time"
+    },
+    "experienceLevel": {
+     "id": "not_applicable",
+     "label": "Not Applicable"
+    },
+    "customField": [
+     {
+      "fieldId": "60345fa28b4ba8595bef1863",
+      "fieldLabel": "Recruiting Team",
+      "valueId": "professional",
+      "valueLabel": "Professional"
+     },
+     {
+      "fieldId": "60345d5c5165a31b17288279",
+      "fieldLabel": "Region",
+      "valueId": "395ee3093de740ba9cb8b3d35cb67e2d",
+      "valueLabel": "EMEA - Europe, Middle East and Africa"
+     },
+     {
+      "fieldId": "6034601b43915a29a4b3389b",
+      "fieldLabel": "Job Location",
+      "valueId": "L_RMTE_ITA",
+      "valueLabel": "Remote, Italy(L_RMTE_ITA)"
+     },
+     {
+      "fieldId": "60345e1a0b24a127cbdfa148",
+      "fieldLabel": "Employee Type",
+      "valueId": "0082f6cbe6154da19322cbab1f6aa5af",
+      "valueLabel": "Regular"
+     },
+     {
+      "fieldId": "5f63a78f1dae5c5c4e54ba2b",
+      "fieldLabel": "Department",
+      "valueId": "2294208",
+      "valueLabel": "Sales"
+     },
+     {
+      "fieldId": "COUNTRY",
+      "fieldLabel": "Country/Region",
+      "valueId": "it",
+      "valueLabel": "Italy"
+     },
+     {
+      "fieldId": "5f63a78f1dae5c5c4e54ba2a",
+      "fieldLabel": "Brands",
+      "valueId": "default",
+      "valueLabel": "ServiceNow"
+     },
+     {
+      "fieldId": "603462175165a31b1728827d",
+      "fieldLabel": "Cost Center",
+      "valueId": "CC3052",
+      "valueLabel": "3052 Armis GSD"
+     },
+     {
+      "fieldId": "618ed92b8f5e5f110e5bfb95",
+      "fieldLabel": "Work Persona",
+      "valueId": "5530c877-6b63-4bf5-bde8-215ef35bf172",
+      "valueLabel": "Flexible or Remote"
+     },
+     {
+      "fieldId": "690cc0e8c682c3dbadaa7d73",
+      "fieldLabel": "Job Posting Type",
+      "valueId": "early-career",
+      "valueLabel": "Early Career"
+     }
+    ],
+    "visibility": "PUBLIC",
+    "ref": "https://api.smartrecruiters.com/v1/companies/servicenow/postings/744000166210849",
+    "language": {
+     "code": "en",
+     "label": "English",
+     "labelNative": "English (US)"
+    }
+   }
+  ]
+ }
+}

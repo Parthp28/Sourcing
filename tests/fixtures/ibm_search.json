@@ -1,0 +1,52 @@
+{
+ "url": "https://www-api.ibm.com/search/api/v2",
+ "method": "POST",
+ "_note": "trimmed public response recorded 2026-12-15",
+ "body": {
+  "took": 15,
+  "timed_out": false,
+  "_shards": {
+   "total": 20,
+   "successful": 20,
+   "skipped": 0,
+   "failed": 0
+  },
+  "hits": {
+   "total": {
+    "value": 2,
+    "relation": "eq"
+   },
+   "max_score": 53.858658,
+   "hits": [
+    {
+     "_index": "genesis-prod-1788036777996",
+     "_id": "709e729aa8ef2395f2f9a899c36116d570647fb91121bb98c4cc460dbb489a07",
+     "_score": 53.858658,
+     "_source": {
+      "url": "https://careers.ibm.com/careers/JobDetail?jobId=142980",
+      "title": "Quantum Software Engineer",
+      "description": "We are looking for a Software Engineer to join our team. In this role, you will be part of our mission to implement the latest capabilities in Quantum Computing leveraging the low-latency/high-bandwidth characteristics of our near-time execution...",
+      "field_keyword_05": "United States",
+      "field_keyword_17": "",
+      "field_keyword_18": "Professional",
+      "field_keyword_19": "Multiple Cities"
+     }
+    },
+    {
+     "_index": "genesis-prod-1788036777996",
+     "_id": "bd6a8e418477ffd7d280927392d583cceb42fd2e771fc93373e8e2c2b399f0c2",
+     "_score": 49.98418,
+     "_source": {
+      "url": "https://careers.ibm.com/careers/JobDetail?jobId=133661",
+      "title": "Confluent - Staff Software Engineer",
+      "description": "At IBM Software, we transform client challenges into solutions. Building the world’s leading AI-powered, cloud-native products that shape the future of business and society. Our legacy of innovation creates endless opportunities for IBMers to learn,...",
+      "field_keyword_05": "United States",
+      "field_keyword_17": "Remote",
+      "field_keyword_18": "Professional",
+      "field_keyword_19": "Multiple Cities"
+     }
+    }
+   ]
+  }
+ }
+}
