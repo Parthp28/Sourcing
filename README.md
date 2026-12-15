@@ -201,7 +201,7 @@ Secrets (GitHub Actions only): `GOOGLE_SERVICE_ACCOUNT_JSON`, `SHEET_ID`, `SOURC
 
 | Workflow | Trigger | Sheets access |
 |---|---|---|
-| `validate-v2` | push to `sourcing-v2` | none: tests, registry validation, source health and a live dry run, uploaded as artifacts |
+| `validate-v2` | push to `sourcing-v2` | none: tests, registry validation, source health and a live dry run; only aggregate reports are uploaded |
 | `registry-health` | manual | none |
 | `scan` | manual (hourly schedule added at deployment) | production only when `dry_run` is false |
 
@@ -219,6 +219,10 @@ Dry runs write:
 - `out/health.{json,md}`.
 
 With `--state`, repeated dry runs exercise de-duplication, baseline and availability.
+
+GitHub Actions uploads only `health.{json,md}` (and `registry_health.json`). The job-level files stay
+on the runner: the public repository's artifacts are downloadable, and the list of jobs that passed
+or failed the education and graduation gates would let a reader infer the candidate profile.
 
 ## Privacy boundary
 

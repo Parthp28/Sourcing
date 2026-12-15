@@ -72,6 +72,8 @@ jobs:
           print("coverage", h["coverage"], "challenged", h["challenged"])
           EOF
 
+      # Aggregates only. feed.csv / rejected.csv list which jobs passed or failed the education and
+      # graduation gates, from which the candidate profile could be inferred; they stay on the runner.
       - name: Upload validation artifacts
         if: always()
         uses: actions/upload-artifact@v7
@@ -80,7 +82,5 @@ jobs:
           path: |
             out/health.json
             out/health.md
-            out/feed.csv
-            out/rejected.csv
             out/registry_health.json
           retention-days: 7
