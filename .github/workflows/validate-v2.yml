@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -48,15 +48,33 @@ jobs:
         run: python scripts/registry_health.py --pending --json out/registry_health.json
 
       - name: Live read-only scan (dry run, no Sheets)
-        run: python main.py --dry-run --out out
+        # --require-profile: fail instead of silently scanning without the eligibility filters.
+        # --recheck-challenged yes: validation also attempts the sources held for the daily recheck.
+        run: python main.py --dry-run --require-profile --recheck-challenged yes --out out
         env:
-          # Optional candidate profile; secrets are masked in logs. Unset -> those filters are disabled.
+          # Candidate profile from repository secrets (masked in logs; never written to artifacts).
           SOURCING_DEGREE: ${{ secrets.SOURCING_DEGREE }}
           SOURCING_GRADUATION: ${{ secrets.SOURCING_GRADUATION }}
 
+      - name: Check scan results
+        run: |
+          python - <<'EOF'
+          import csv, json
+          h = json.load(open("out/health.json"))
+          assert h["profile_filters"] == {"education": True, "graduation_window": True}, h["profile_filters"]
+          rejected = h["rejected_by_stage"]
+          for stage in ("education", "graduation", "location", "restriction"):
+              print(f"rejected at {stage}: {rejected.get(stage, 0)}")
+          feed = list(csv.DictReader(open("out/feed.csv")))
+          bad = [r["key"] for r in feed if r["description_status"] != "complete" and r["priority"] != "REVIEW"]
+          assert not bad, f"incomplete descriptions without REVIEW priority: {bad[:5]}"
+          print(f"accepted {len(feed)}; priority {h['priority']}; discovery {h['discovery']}")
+          print("coverage", h["coverage"], "challenged", h["challenged"])
+          EOF
+
       - name: Upload validation artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sourcing-v2-validation
           path: |

@@ -43,3 +43,16 @@ def parse_degree(value: str | None) -> str | None:
 def from_env() -> Profile:
     return Profile(parse_degree(os.environ.get("SOURCING_DEGREE")),
                    parse_graduation(os.environ.get("SOURCING_GRADUATION")))
+
+
+def problems(env=None) -> list[str]:
+    """Why the profile is not fully usable. Messages name the variable, never its value."""
+    env = os.environ if env is None else env
+    found = []
+    for name, parse in (("SOURCING_DEGREE", parse_degree), ("SOURCING_GRADUATION", parse_graduation)):
+        raw = (env.get(name) or "").strip()
+        if not raw:
+            found.append(f"{name} is not set")
+        elif parse(raw) is None:
+            found.append(f"{name} is set but invalid")
+    return found

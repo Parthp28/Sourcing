@@ -30,10 +30,10 @@ jobs:
     timeout-minutes: 25
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -41,7 +41,7 @@ jobs:
       - run: python -m unittest discover -s tests -t . -v
       - name: Scan (dry run)
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run
-        run: python main.py --dry-run --out out
+        run: python main.py --dry-run --require-profile --out out
         env:
           SOURCING_DEGREE: ${{ secrets.SOURCING_DEGREE }}
           SOURCING_GRADUATION: ${{ secrets.SOURCING_GRADUATION }}
@@ -55,7 +55,7 @@ jobs:
           SOURCING_GRADUATION: ${{ secrets.SOURCING_GRADUATION }}
       - name: Upload health report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: scan-health
           path: |

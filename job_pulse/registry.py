@@ -4,7 +4,7 @@ The registry is self-contained: it needs nothing outside config/ to run in GitHu
 Activation is enforced here, not trusted from the file: a company is scanned only when
   - active: true, and
   - sponsorship.class is an eligible class with at least one evidence item, and
-  - source_status is verified / verified_empty, and
+  - source_status is verified / verified_empty / challenged, and
   - the source has a supported adapter and the fields that adapter needs.
 """
 
@@ -20,7 +20,10 @@ from job_pulse.fetchers import SUPPORTED_ATS
 
 ELIGIBLE_CLASSES = frozenset({"SPONSOR_CONFIRMED", "SPONSOR_CONDITIONAL", "HISTORICAL_SPONSOR"})
 EVIDENCE_TYPES = frozenset({"career_portal", "uscis_approvals", "dol_lca"})
-SCANNABLE_STATUSES = frozenset({"verified", "verified_empty"})
+# challenged = a once-verified source that now answers every request with a bot challenge. It stays
+# active but is attempted only by the daily recheck (see main.recheck_due), never hourly.
+RECHECK_STATUSES = frozenset({"challenged"})
+SCANNABLE_STATUSES = frozenset({"verified", "verified_empty"}) | RECHECK_STATUSES
 SOURCE_STATUSES = SCANNABLE_STATUSES | {"rate_limited", "needs_adapter", "blocked", "unresolved"}
 REQUIRED_SOURCE_FIELDS = {
     "greenhouse": ("token",), "ashby": ("token",), "lever": ("token",), "smartrecruiters": ("token",),
@@ -59,6 +62,10 @@ class Company:
         return (self.active and self.sponsorship_class in ELIGIBLE_CLASSES and bool(self.evidence)
                 and self.source_status in SCANNABLE_STATUSES and self.ats in SUPPORTED_ATS
                 and all(self.source.get(f) for f in REQUIRED_SOURCE_FIELDS.get(self.ats, ("token",))))
+
+    @property
+    def recheck_only(self) -> bool:
+        return self.source_status in RECHECK_STATUSES
 
     def source_config(self) -> dict[str, Any]:
         """Flat dict consumed by adapters."""

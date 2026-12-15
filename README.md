@@ -42,10 +42,15 @@ Every gate is mandatory; failing one rejects the job with a recorded stage and r
 
 ### Candidate profile (kept out of the repository)
 
-| Variable | Values | Without it |
-|---|---|---|
-| `SOURCING_DEGREE` | `bachelors`, `masters` or `phd` | education filter disabled |
-| `SOURCING_GRADUATION` | `YYYY-MM` | graduation-window filter disabled |
+| Variable | Values |
+|---|---|
+| `SOURCING_DEGREE` | `bachelors`, `masters` or `phd` |
+| `SOURCING_GRADUATION` | `YYYY-MM` |
+
+Production runs (and dry runs given `--require-profile`) exit with code 2 before any network or
+Sheets access when either value is missing or invalid, so the eligibility filters are never
+silently off. A value that is set but invalid stops every run. Plain local dry runs without the
+variables run with those two filters disabled, and the report says so.
 
 In GitHub Actions these come from repository **secrets**, which are masked in logs (variables
 are not masked, and workflow logs of a public repository are public). The run report states
@@ -139,8 +144,14 @@ Evidence types stay distinct:
 
 DOL figures: h1b.report open data (CC BY 4.0) derived from DOL OFLC disclosure files.
 
-`source_status` is one of `verified`, `verified_empty`, `rate_limited` (the host refused this
-client before the source could be verified), `needs_adapter`, `blocked` or `unresolved`.
+`source_status` is one of `verified`, `verified_empty`, `challenged`, `rate_limited` (the host
+refused this client before the source could be verified), `needs_adapter`, `blocked` or `unresolved`.
+
+`challenged` sources (19 Workday tenants that answer every request with a Cloudflare bot
+challenge) stay active in the registry but are attempted only by the daily recheck: the run that
+starts in the 06:00 Pacific hour (`--recheck-challenged auto`, the default). Hourly runs list them
+under `challenged.held_until_recheck` in `health.json`; a recheck that succeeds lists the source
+under `challenged.recovered`, which is the signal to set it back to `verified`.
 
 Supported sources:
 - Greenhouse, Lever (US + EU), Ashby, Workable, Recruitee
@@ -183,8 +194,8 @@ Rows are inserted at row 2 and mapped by header name.
   Last Seen.
 - Row 1 is never rewritten.
 
-Secrets (GitHub Actions only): `GOOGLE_SERVICE_ACCOUNT_JSON`, `SHEET_ID`, and optionally
-`SOURCING_DEGREE` and `SOURCING_GRADUATION`.
+Secrets (GitHub Actions only): `GOOGLE_SERVICE_ACCOUNT_JSON`, `SHEET_ID`, `SOURCING_DEGREE` and
+`SOURCING_GRADUATION` (the last two are required in production).
 
 ## Workflows
 

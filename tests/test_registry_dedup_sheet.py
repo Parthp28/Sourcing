@@ -52,7 +52,7 @@ class RegistryTests(unittest.TestCase):
             self.assertIn(c.sponsorship_class, ELIGIBLE_CLASSES)
             self.assertTrue(c.evidence, c.name)
         for c in active:
-            self.assertIn(c.source_status, ("verified", "verified_empty"))
+            self.assertIn(c.source_status, ("verified", "verified_empty", "challenged"))
         ids = [c.id for c in companies]
         self.assertEqual(len(ids), len(set(ids)))
 

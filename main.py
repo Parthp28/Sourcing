@@ -23,7 +23,7 @@ from pathlib import Path
 from job_pulse.dedup import SeenIndex
 from job_pulse.http import HttpClient
 from job_pulse.pipeline import ScanResult, run_scan
-from job_pulse.profile import from_env
+from job_pulse.profile import from_env, problems as profile_problems
 from job_pulse.registry import load_registry, scannable
 from job_pulse.sheet import (HEADER, append_rows, build_row, ensure_header, open_sheet, state_from_rows,
                              today_pacific, update_tracking)
@@ -34,6 +34,29 @@ FEED_COLUMNS = ["discovered", "company", "title", "location", "role_category", "
                 "url", "key"]
 REJECT_COLUMNS = ["company", "ats", "title", "location", "stage", "reason", "evidence", "description_status", "url"]
 ERROR_OUTCOMES = {"http_error", "parse_error", "timeout"}
+RECHECK_HOUR_PT = 6   # challenged sources are attempted only in the run that starts in this Pacific hour
+
+
+def recheck_due(now=None) -> bool:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now = now or datetime.now(ZoneInfo("America/Los_Angeles"))
+    return now.astimezone(ZoneInfo("America/Los_Angeles")).hour == RECHECK_HOUR_PT
+
+
+def select_targets(targets, include_challenged: bool):
+    """Split active sources into (attempted now, held for the daily recheck)."""
+    held = [c for c in targets if c.recheck_only and not include_challenged]
+    return [c for c in targets if not (c.recheck_only and not include_challenged)], held
+
+
+def profile_gate(dry_run: bool, require_profile: bool, env=None) -> list[str]:
+    """Problems that must stop the run. Production always needs a valid profile; a value that is set
+    but invalid stops every run, so a typo never silently disables the eligibility filters."""
+    found = profile_problems(env)
+    if not dry_run or require_profile:
+        return found
+    return [p for p in found if p.endswith("invalid")]
 
 
 def parse_args(argv=None):
@@ -48,6 +71,10 @@ def parse_args(argv=None):
                    help="append the v2 columns to the sheet header (additive; needed once before v2 writes)")
     p.add_argument("--max-error-rate", type=float, default=0.25,
                    help="exit non-zero when more than this share of sources fail with errors (refusals excluded)")
+    p.add_argument("--require-profile", action="store_true",
+                   help="fail unless SOURCING_DEGREE and SOURCING_GRADUATION are set and valid (implied in production)")
+    p.add_argument("--recheck-challenged", choices=("auto", "yes", "no"), default="auto",
+                   help="attempt challenged sources: auto = only in the daily recheck hour")
     return p.parse_args(argv)
 
 
@@ -115,6 +142,9 @@ def write_health(out: Path, health: dict) -> None:
         f"- Rejected by stage: {health['rejected_by_stage']}",
         f"- Duplicates: {health['duplicates']}",
         f"- Profile-dependent filters enabled: {health['profile_filters']}",
+        f"- Challenged sources (daily recheck at {health['challenged']['recheck_hour_pacific']}:00 PT): "
+        f"{'attempted this run' if health['challenged']['recheck_run'] else 'held until the recheck run'} "
+        f"({len(health['challenged']['held_until_recheck'])} held; recovered: {health['challenged']['recovered'] or 'none'})",
         f"- Runtime: {health['seconds']} s", "",
         "## Coverage by sector", "", "| Sector | scanned | partial | empty | failed |", "|---|---|---|---|---|",
     ]
@@ -156,6 +186,11 @@ def complete_listings(result: ScanResult) -> dict[str, set[str]]:
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    blocking = profile_gate(args.dry_run, args.require_profile)
+    if blocking:
+        print("candidate profile not usable: " + "; ".join(blocking) + ". Refusing to run without eligibility filters.",
+              file=sys.stderr)
+        return 2
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     companies_all = load_registry()
@@ -163,6 +198,8 @@ def main(argv=None) -> int:
     if args.only:
         wanted = {x.strip() for x in args.only.split(",")}
         targets = [c for c in targets if c.id in wanted]
+    include_challenged = {"yes": True, "no": False}.get(args.recheck_challenged, recheck_due())
+    targets, held = select_targets(targets, include_challenged)
     name_to_id = {c.name: c.id for c in companies_all}
     today = today_pacific()
 
@@ -195,6 +232,13 @@ def main(argv=None) -> int:
         state_path.write_text(json.dumps({"seen": seen.to_state(), "tracking": tracking.to_state()}))
 
     health = summarize(result, companies_all, targets)
+    health["challenged"] = {
+        "recheck_run": include_challenged, "recheck_hour_pacific": RECHECK_HOUR_PT,
+        "held_until_recheck": sorted(c.name for c in held),
+        "recovered": sorted(r.company for r in result.reports
+                            if r.coverage in ("scanned", "partial", "empty") and r.company_id in
+                            {c.id for c in targets if c.recheck_only}),
+    }
     health["availability_changes"] = dict(Counter(v[0].split(" since ")[0] for v in changes.values()))
     write_health(out, health)
     cov = health["coverage"]
