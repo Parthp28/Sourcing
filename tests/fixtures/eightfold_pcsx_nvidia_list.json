@@ -1,0 +1,88 @@
+{
+ "url": "https://jobs.nvidia.com/api/pcsx/search?domain=nvidia.com&query=software%20engineer&location=United%20States&start=0",
+ "body": {
+  "status": 200,
+  "data": {
+   "positions": [
+    {
+     "id": 893397023915,
+     "displayJobId": "JR2023005",
+     "name": "Senior System Software Engineer, Software Defined Networking",
+     "locations": [
+      "US, CA, Santa Clara",
+      "US, CA, Remote"
+     ],
+     "standardizedLocations": [
+      "Santa Clara, CA, US",
+      "CA,US"
+     ],
+     "postedTs": 1795564800,
+     "solrScore": null,
+     "stars": 0,
+     "department": "Engineer, Sys SW",
+     "creationTs": 1786320000,
+     "isHot": 0,
+     "workLocationOption": "remote_local",
+     "locationFlexibility": null,
+     "atsJobId": "JR2023005",
+     "positionUrl": "/careers/job/893397023915"
+    },
+    {
+     "id": 893399225101,
+     "displayJobId": "JR2031576",
+     "name": "Senior Software Engineer Data Ingestion - AV and Software Infrastucture",
+     "locations": [
+      "US, WA, Redmond",
+      "US, CA, Remote",
+      "US, CA, Santa Clara",
+      "US, NY, Remote"
+     ],
+     "standardizedLocations": [
+      "Redmond, WA, US",
+      "CA,US",
+      "Santa Clara, CA, US",
+      "NY,US"
+     ],
+     "postedTs": 1796860800,
+     "solrScore": null,
+     "stars": 0,
+     "department": "Engineer, Sys SW",
+     "creationTs": 1796860800,
+     "isHot": 0,
+     "workLocationOption": "remote_local",
+     "locationFlexibility": null,
+     "atsJobId": "JR2031576",
+     "positionUrl": "/careers/job/893399225101"
+    },
+    {
+     "id": 893395979992,
+     "displayJobId": "JR2020319",
+     "name": "Principal Software Engineer, GPU Firmware and GPU System Software — CSP Engagements",
+     "locations": [
+      "US, CA, Santa Clara",
+      "US, TX, Austin",
+      "US, CA, Remote",
+      "US, OR, Remote"
+     ],
+     "standardizedLocations": [
+      "Santa Clara, CA, US",
+      "Austin, TX, US",
+      "CA,US",
+      "Remote, OR, US"
+     ],
+     "postedTs": 1795564800,
+     "solrScore": null,
+     "stars": 0,
+     "department": "Engineer, Sys SW",
+     "creationTs": 1782345600,
+     "isHot": 0,
+     "workLocationOption": "remote_local",
+     "locationFlexibility": null,
+     "atsJobId": "JR2020319",
+     "positionUrl": "/careers/job/893395979992"
+    }
+   ],
+   "count": 3
+  }
+ }
+}

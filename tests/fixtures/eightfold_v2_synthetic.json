@@ -1,0 +1,33 @@
+{
+ "url": "https://careers.example.com/api/apply/v2/jobs?domain=example.com&start=0&num=20&query=software%20engineer&location=United%20States",
+ "body": {
+  "_synthetic": true,
+  "count": 2,
+  "positions": [
+   {
+    "id": 9001,
+    "name": "Machine Learning Engineer",
+    "location": "Los Gatos,California,United States of America",
+    "locations": [
+     "Los Gatos,California,United States of America"
+    ],
+    "t_create": 1796688000,
+    "ats_job_id": "JR1",
+    "canonicalPositionUrl": "https://careers.example.com/careers/job/9001",
+    "work_location_option": "onsite"
+   },
+   {
+    "id": 9002,
+    "name": "Software Engineer",
+    "location": "Amsterdam,North Holland,Netherlands",
+    "locations": [
+     "Amsterdam,North Holland,Netherlands"
+    ],
+    "t_create": 1796688000,
+    "ats_job_id": "JR2",
+    "canonicalPositionUrl": "https://careers.example.com/careers/job/9002",
+    "work_location_option": "onsite"
+   }
+  ]
+ }
+}

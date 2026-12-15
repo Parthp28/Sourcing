@@ -1,0 +1,86 @@
+name: validate-v2
+
+# Read-only validation of the Sourcing v2 development branch. Triggered by pushes to the branch
+# (workflow_dispatch would require the file on the default branch). It never touches Google
+# Sheets: no Sheets credentials are referenced, and main.py runs with --dry-run.
+
+on:
+  push:
+    branches: [sourcing-v2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-v2
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Validate registry
+        run: |
+          python - <<'EOF'
+          from collections import Counter
+          from job_pulse.registry import load_registry, scannable
+          companies = load_registry()
+          active = scannable(companies)
+          print(f"approved={len(companies)} active={len(active)}")
+          print("source_status:", dict(Counter(c.source_status for c in companies)))
+          print("active ATS:", dict(Counter(c.ats for c in active)))
+          EOF
+
+      - name: Source health (read-only probe, includes unverified Workday tenants)
+        run: python scripts/registry_health.py --pending --json out/registry_health.json
+
+      - name: Live read-only scan (dry run, no Sheets)
+        # --require-profile: fail instead of silently scanning without the eligibility filters.
+        # --recheck-challenged yes: validation also attempts the sources held for the daily recheck.
+        run: python main.py --dry-run --require-profile --recheck-challenged yes --out out
+        env:
+          # Candidate profile from repository secrets (masked in logs; never written to artifacts).
+          SOURCING_DEGREE: ${{ secrets.SOURCING_DEGREE }}
+          SOURCING_GRADUATION: ${{ secrets.SOURCING_GRADUATION }}
+
+      - name: Check scan results
+        run: |
+          python - <<'EOF'
+          import csv, json
+          h = json.load(open("out/health.json"))
+          assert h["profile_filters"] == {"education": True, "graduation_window": True}, h["profile_filters"]
+          rejected = h["rejected_by_stage"]
+          for stage in ("education", "graduation", "location", "restriction"):
+              print(f"rejected at {stage}: {rejected.get(stage, 0)}")
+          feed = list(csv.DictReader(open("out/feed.csv")))
+          bad = [r["key"] for r in feed if r["description_status"] != "complete" and r["priority"] != "REVIEW"]
+          assert not bad, f"incomplete descriptions without REVIEW priority: {bad[:5]}"
+          print(f"accepted {len(feed)}; priority {h['priority']}; discovery {h['discovery']}")
+          print("coverage", h["coverage"], "challenged", h["challenged"])
+          EOF
+
+      # Aggregates only. feed.csv / rejected.csv list which jobs passed or failed the education and
+      # graduation gates, from which the candidate profile could be inferred; they stay on the runner.
+      - name: Upload validation artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sourcing-v2-validation
+          path: |
+            out/health.json
+            out/health.md
+            out/registry_health.json
+          retention-days: 7

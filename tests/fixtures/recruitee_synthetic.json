@@ -1,0 +1,32 @@
+{
+ "url": "https://examplecorp.recruitee.com/api/offers/",
+ "body": {
+  "_synthetic": true,
+  "offers": [
+   {
+    "id": 101,
+    "title": "Software Engineer, New Grad",
+    "location": "Austin, Texas, United States",
+    "country_code": "US",
+    "remote": false,
+    "description": "<p>Build APIs.</p>",
+    "requirements": "<p>0-2 years of experience.</p>",
+    "careers_url": "https://examplecorp.recruitee.com/o/software-engineer-new-grad?utm_source=x",
+    "published_at": "2026-12-01 10:00:00 UTC",
+    "employment_type_code": "fulltime"
+   },
+   {
+    "id": 102,
+    "title": "Backend Engineer",
+    "location": "Berlin, Germany",
+    "country_code": "DE",
+    "remote": false,
+    "description": "<p>Go services.</p>",
+    "requirements": "",
+    "careers_url": "https://examplecorp.recruitee.com/o/backend-engineer",
+    "published_at": "2026-12-02 10:00:00 UTC",
+    "employment_type_code": "fulltime"
+   }
+  ]
+ }
+}

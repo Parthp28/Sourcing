@@ -1,0 +1,17 @@
+{
+ "url": "https://jobs.nvidia.com/api/pcsx/position_details?position_id=893397023915&domain=nvidia.com&hl=en",
+ "body": {
+  "status": 200,
+  "data": {
+   "id": 893397023915,
+   "name": "Senior System Software Engineer, Software Defined Networking",
+   "standardizedLocations": [
+    "Santa Clara, CA, US",
+    "CA,US"
+   ],
+   "postedTs": 1795564800,
+   "jobDescription": "<p><span>We are looking for a Senior System Software Engineer, Software Defined Networking to design, build, and operate highly performant and scalable SDN solutions for NVIDIA's AI Clouds hosting GPU-accelerated workloads — including hyperscale multi-node training, inference, cloud gaming, and cloud functions.</span></p><p></p><p><span>This role spans the full lifecycle of our SDN stack — from designing and developing new control and data plane software to ensuring operational excellence in production through reliability engineering, CI/CD, observability, and incident response.</span></p><p></p><p><b><b>What you'll be doing:</b></b></p><ul><li><p><span>Design and develop next-generation multi-tenant cloud SDN control and data plane software (OVS, OVN, OpenFlow)</span></p></li><li><p><span>Build Infrastructure-as-a-Service virtual network orchestration and services using gRPC and REST to support tenant workload security and performance SLAs for BMaaS, VMaaS, and Kubernetes</span></p></li><li><p><span>Drive upstream contributions to OVN-Kubernetes and related open-source projects</span></p></li><li><p><span>Develop software for network observability — monitoring, telemetry, intelligent metering, and performance analysis</span></p></li><li><p><span>Operate and support OVS-OVN based SDN solutions in large-scale NVIDIA AI Cloud environments</span></p></li><li><p><span>Own end-to-end observability for the SDN stack — build and maintain monitoring, alerting, distributed tracing, and dashboarding to ensure real-time insight into network health, performance, and tenant SLAs</span></p></li><li><p><span>Design, enhance, and maintain CI/CD pipelines (GitLab) across Linux host networking, OVS, OVN, and Kubernetes CNIs</span></p></li><li><p><span>Implement GitOps approaches or related experience for secure, seamless integration with cloud infrastructure</span></p></li><li><p><span>Drive reliability through incident management, resource monitoring, and performance tuning</span></p></li><li><p><span>Collaborate with SRE, DevOps, and network engineering teams on production readiness and operational tooling</span></p></li></ul><p></p><p><b><b>What we need to see:</b></b></p><ul><li><p><span>BS/MS in Computer Science or related technical field, or equivalent experience</span></p></li><li><p><span>8+ years of proven experience in software development for large-scale distributed environments</span></p></li><li><p><span>Expert-level knowledge of OVN, OVS, OpenFlow, and modern ",
+   "publicUrl": "https://jobs.nvidia.com/careers/job/893397023915"
+  }
+ }
+}
