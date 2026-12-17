@@ -29,10 +29,12 @@ function load(rows, opts = {}) {
   let mailFails = opts.mailFails || 0;
   const writes = [];
   const sheet = {
+    getParent: () => ({ getSpreadsheetTimeZone: () => 'America/Los_Angeles' }),
     getDataRange: () => ({ getDisplayValues: () => grid.map(r => r.map(v => (String(v).startsWith('=HYPERLINK') ? 'Apply' : v))) }),
     getRange: (r, c, n) => ({
       getFormulas: () => grid.slice(r - 1, r - 1 + n).map(x => [String(x[c - 1]).startsWith('=') ? x[c - 1] : '']),
       getRichTextValues: () => grid.slice(r - 1, r - 1 + n).map(x => [{ getLinkUrl: () => (opts.rich && opts.rich[x[7]]) || null }]),
+      getValues: () => grid.slice(r - 1, r - 1 + n).map(x => [x[c - 1]]),
       setValue: () => writes.push('cell'), setValues: () => writes.push('cells'),
     }),
   };
@@ -47,6 +49,8 @@ function load(rows, opts = {}) {
     MailApp: { sendEmail: (m) => { if (mailFails > 0) { mailFails--; throw new Error('Service unavailable'); } sent.push(m); } },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
     LockService: { getScriptLock: () => ({ tryLock: () => !opts.locked, releaseLock: () => {} }) },
+    Utilities: { formatDate: (d, tz, fmt) => d.toLocaleString('sv-SE', { timeZone: tz }).replace('T', ' ') },
+    Date,
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'Code.js'), 'utf8'), ctx);
@@ -125,6 +129,17 @@ test('Pacific timestamps parse for PST and PDT', () => {
   assert.strictEqual(ctx.parsePacific_('2030-01-15 09:00:00 PST'), Date.UTC(2030, 0, 15, 17, 0, 0));
   assert.strictEqual(ctx.parsePacific_('2030-07-15 09:00:00 PDT'), Date.UTC(2030, 6, 15, 16, 0, 0));
   assert.strictEqual(ctx.parsePacific_('12/16/2026'), null);
+});
+
+test('date-valued Discovered cells: Pacific display, eligibility window and no resend after migration', () => {
+  const recent = new Date(Date.UTC(2030, 2, 10, 17, 17, 0));          // 10:17 PDT
+  const stale = new Date(Date.UTC(2030, 1, 1, 17, 0, 0));
+  const env = load([row({ key: 'd1' }), row({ key: 'old' }), row({ key: 'sent' })],
+    { props: { 'notified:sent': '2030-03-09T00:00:00.000Z' } });
+  env.grid[1][5] = recent; env.grid[2][5] = stale; env.grid[3][5] = recent;   // column F = Discovered
+  assert.strictEqual(env.ctx.runCycle_(NOW), 1);
+  assert.match(env.sent[0].body, /discovered 2030-03-10 10:17:00 PT/);
+  assert.doesNotMatch(env.sent[0].body, /jobs\.example\/(old|sent)/);
 });
 
 test('the notifier never writes to the sheet, including manual columns', () => {

@@ -118,6 +118,9 @@ function readRows_(sheet) {
   var linkRange = sheet.getRange(1, idx.link + 1, values.length, 1);
   var formulas = linkRange.getFormulas();
   var rich = linkRange.getRichTextValues();
+  // Discovered holds real date-times (Pacific wall time); older rows hold "... PST" text.
+  var discovered = sheet.getRange(1, idx.discovered + 1, values.length, 1).getValues();
+  var tz = sheet.getParent().getSpreadsheetTimeZone();
   var rows = [];
   for (var i = 1; i < values.length; i++) {
     var v = values[i];
@@ -125,12 +128,24 @@ function readRows_(sheet) {
     if (!key) continue;
     rows.push({
       key: key, company: v[idx.company], title: v[idx.title], location: v[idx.location],
-      discovered: v[idx.discovered], priority: String(v[idx.priority]).trim().toUpperCase(),
+      discovered: discoveredText_(discovered[i][0], v[idx.discovered], tz),
+      discoveredAt: discoveredTime_(discovered[i][0], v[idx.discovered]),
+      priority: String(v[idx.priority]).trim().toUpperCase(),
       employment: v[idx.employment], discovery: String(v[idx.discovery]).trim(),
       url: urlFrom_(formulas[i][0], rich[i][0] && rich[i][0].getLinkUrl(), v[idx.link])
     });
   }
   return rows;
+}
+
+function discoveredText_(value, display, tz) {
+  if (value instanceof Date) return Utilities.formatDate(value, tz, 'yyyy-MM-dd HH:mm:ss') + ' PT';
+  return String(display || '');
+}
+
+function discoveredTime_(value, display) {
+  if (value instanceof Date) return value.getTime();
+  return parsePacific_(display);
 }
 
 function urlFrom_(formula, richLink, display) {
@@ -147,7 +162,7 @@ function selectJobs_(rows, state, now) {
   var out = rows.filter(function (r) {
     if (r.discovery !== 'New' || CONFIG.PRIORITIES.indexOf(r.priority) < 0) return false;
     if (!r.key || seen[r.key] || state[CONFIG.PREFIX + r.key]) return false;
-    var t = parsePacific_(r.discovered);
+    var t = r.discoveredAt !== undefined ? r.discoveredAt : parsePacific_(r.discovered);
     if (t !== null && t < oldest) return false;
     seen[r.key] = true;
     return true;
@@ -155,7 +170,7 @@ function selectJobs_(rows, state, now) {
   out.sort(function (a, b) {
     var p = CONFIG.PRIORITIES.indexOf(a.priority) - CONFIG.PRIORITIES.indexOf(b.priority);
     if (p) return p;
-    return (parsePacific_(b.discovered) || 0) - (parsePacific_(a.discovered) || 0);
+    return (b.discoveredAt || parsePacific_(b.discovered) || 0) - (a.discoveredAt || parsePacific_(a.discovered) || 0);
   });
   return out;
 }

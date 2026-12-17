@@ -270,3 +270,159 @@ def is_us(location: str | Sequence[Place] | None) -> bool:
 
 def places_from_strings(values: Iterable[str], country: str = "") -> list[Place]:
     return [Place(v, country) for v in values if v]
+
+
+# --- Display: verified US locations only ------------------------------------------------------
+# Eligibility (classify_location) always sees every original place. The *displayed* location keeps
+# only segments that are confidently US, canonicalised to "City, ST" and de-duplicated.
+
+HUB_STATES = {
+    "san francisco": "CA", "new york": "NY", "new york city": "NY", "nyc": "NY", "manhattan": "NY",
+    "brooklyn": "NY", "seattle": "WA", "chicago": "IL", "boston": "MA", "austin": "TX",
+    "mountain view": "CA", "palo alto": "CA", "sunnyvale": "CA", "menlo park": "CA", "redwood city": "CA",
+    "san mateo": "CA", "san jose": "CA", "santa clara": "CA", "cupertino": "CA", "los angeles": "CA",
+    "san diego": "CA", "denver": "CO", "atlanta": "GA", "pittsburgh": "PA", "philadelphia": "PA",
+    "houston": "TX", "dallas": "TX", "miami": "FL", "salt lake city": "UT", "raleigh": "NC", "charlotte": "NC",
+    "minneapolis": "MN", "detroit": "MI", "phoenix": "AZ", "nashville": "TN", "jersey city": "NJ",
+    "hoboken": "NJ", "redmond": "WA", "kirkland": "WA", "foster city": "CA", "south san francisco": "CA",
+    "oakland": "CA", "berkeley": "CA", "irvine": "CA", "santa monica": "CA", "culver city": "CA",
+    "princeton": "NJ", "stamford": "CT", "greenwich": "CT", "chevy chase": "MD", "mclean": "VA",
+    "reston": "VA", "bala cynwyd": "PA", "plano": "TX", "frisco": "TX", "boulder": "CO",
+    "st. louis": "MO", "saint louis": "MO", "indianapolis": "IN", "albuquerque": "NM", "baltimore": "MD",
+    "sacramento": "CA", "las vegas": "NV", "orlando": "FL", "tampa": "FL",
+}
+HUB_STATES.update({"sf bay area": "CA", "bay area": "CA", "san francisco bay area": "CA", "silicon valley": "CA"})
+HUB_DISPLAY = {"sf bay area": "San Francisco Bay Area", "bay area": "San Francisco Bay Area",
+               "san francisco bay area": "San Francisco Bay Area", "silicon valley": "Silicon Valley"}
+_STATE_NAMES_DISPLAY = dict(STATE_NAMES, washington="WA")   # "Bellevue, Washington" (state context only)
+_US_STATE_CITY_RE = re.compile(r"^US-([A-Z]{2})-(.+)$")     # "US-WA-Bellevue"
+_SITE_SUFFIX_RE = re.compile(r"\s+(?:Office|HQ|Headquarters|Campus)$", re.I)
+_CITY_ALIASES = {"new york city": "New York", "nyc": "New York", "manhattan": "New York"}
+_COUNTRY_TAIL_RE = re.compile(r"(?:\s*,\s*|\s+)(?:United States(?: of America)?|U\.S\.A\.?|USA|U\.S\.?|US)\s*\.?$", re.I)
+_PAREN_RE = re.compile(r"\s*\([^)]*\)")
+_PREFIX_RE = re.compile(r"^.*?\s[-–]\s(?=[A-Z])")          # "Nuro HQ - Mountain View, CA" -> "Mountain View, CA"
+_ONLY_US_RE = re.compile(r"^(?:United States(?: of America)?|U\.S\.A\.?|USA|U\.S\.?|US)$", re.I)
+_REMOTE_US_RE = re.compile(r"^(?:(?:US|USA|United States)\s*[-–,]?\s*Remote|Remote\s*[-–,(]?\s*(?:US|USA|U\.S\.|United States)\)?)"
+                           r"(?:\s+Zone\s+\d+)?$", re.I)
+
+
+def _title(city: str) -> str:
+    return " ".join(w if w.isupper() else w[:1].upper() + w[1:] for w in city.split())
+
+
+def _canonical_us(segment: str, allow_bare_hub: bool = True) -> tuple[str, str] | None:
+    """(display, dedupe key) for one confidently-US segment, else None."""
+    seg = _norm(segment).strip(" ,;")
+    if not seg or _foreign_marker(seg):
+        return None
+    if _ONLY_US_RE.match(seg):
+        return "United States", "us"
+    if REMOTE_RE.search(seg):
+        rest = REMOTE_RE.sub(" ", _PAREN_RE.sub("", seg))
+        rest = re.sub(r"\bZone\s+\d+\b", " ", rest, flags=re.I)
+        rest = _norm(re.sub(r"^[\s,\-–:/]+|[\s,\-–:/]+$", "", _norm(rest)))
+        if (not rest and US_COUNTRY_RE.search(seg)) or (rest and _ONLY_US_RE.match(rest)):
+            return "Remote (US)", "remote|us"
+        if not rest:
+            return None                              # bare "Remote" says nothing about the US
+        inner = _canonical_us(rest, allow_bare_hub)
+        if inner and inner[1] not in ("us", "remote|us"):
+            return f"Remote ({inner[0]})", f"remote|{inner[1]}"
+        return None
+    m = _US_STATE_CITY_RE.match(seg)
+    if m and m.group(1) in STATE_CODES:
+        city = _title(m.group(2).replace("-", " "))
+        return f"{city}, {m.group(1)}", f"{city.lower()}|{m.group(1)}"
+    seg = _PAREN_RE.sub("", seg).strip(" ,")
+    had_country = bool(_COUNTRY_TAIL_RE.search(seg))
+    seg = _COUNTRY_TAIL_RE.sub("", seg).strip(" ,")
+    seg = _SITE_SUFFIX_RE.sub("", seg).strip(" ,")
+    if not seg and had_country:
+        return "United States", "us"
+    if " - " in seg or " – " in seg:
+        head, _, tail = re.split(r"\s[-–]\s", seg, maxsplit=1)[0], None, re.split(r"\s[-–]\s", seg, maxsplit=1)[1]
+        code = _STATE_NAMES_DISPLAY.get(head.strip().lower()) or (head.strip() if head.strip() in STATE_CODES else "")
+        if code and tail.strip() and "," not in tail:                 # "California - Pleasanton"
+            city = _title(tail.strip())
+            return f"{city}, {code}", f"{city.lower()}|{code}"
+        stripped = _PREFIX_RE.sub("", seg)
+        if stripped != seg:
+            return _canonical_us(stripped, allow_bare_hub)
+    parts = [p.strip() for p in seg.split(",") if p.strip()]
+    if len(parts) >= 2:
+        last = parts[-1]
+        code = last if last in STATE_CODES else _STATE_NAMES_DISPLAY.get(last.lower(), "")
+        if last.upper().replace(".", "") == "DC":
+            code = "DC"
+        if code:
+            city = parts[-2]
+            if (city.lower() in STATE_NAMES or city in STATE_CODES) and city.lower() not in HUB_STATES \
+                    and city.lower() != "washington":
+                return None
+            city = _CITY_ALIASES.get(city.lower(), _title(city) if city.islower() else city)
+            return f"{city}, {code}", f"{city.lower()}|{code}"
+        return None
+    only = parts[0] if parts else ""
+    low = only.lower()
+    if allow_bare_hub and low in HUB_STATES:
+        city = _CITY_ALIASES.get(low, HUB_DISPLAY.get(low, _title(low)))
+        return f"{city}, {HUB_STATES[low]}", f"{city.lower()}|{HUB_STATES[low]}"
+    if low in STATE_NAMES:
+        return _title(low), f"|{STATE_NAMES[low]}"
+    if had_country and only and low not in ("no city", "multiple cities", "various", "tbd") \
+            and re.fullmatch(r"[a-z][a-z .'-]*", low) and not re.search(r"\b(?:or|and)\b", low) \
+            and not any(_contains_word(low, r.strip()) for r in REGIONS):
+        city = _title(low)                                          # "POUGHKEEPSIE, US"
+        return f"{city}, US", f"{city.lower()}|us"
+    if had_country:
+        return "United States", "us"
+    return None
+
+
+def display_us_locations(location: str | Sequence[Place] | None) -> str:
+    """Verified US locations for display, "City, ST" form, de-duplicated, in first-seen order.
+
+    Foreign alternatives are dropped. A comma list that mixes foreign and US cities ("London,
+    New York, Singapore") contributes only its known US hub cities. Returns "" when nothing can be
+    confidently shown (callers then keep the eligibility basis, e.g. a structured US country).
+    """
+    if location is None:
+        return ""
+    places = [Place(location)] if isinstance(location, str) else list(location)
+    out: dict[str, str] = {}
+
+    def add(found):
+        if found and found[1] not in out:
+            out[found[1]] = found[0]
+
+    for place in places:
+        text = _norm(place.text)
+        structured_us = bool(place.country) and _is_us_country(place.country)
+        if place.country and not structured_us:
+            continue
+        for segment in [s for s in re.split(r"\s*(?:;|\||•|·|\n)\s*", text) if s.strip()]:
+            found = _canonical_us(segment)
+            if found:
+                add(found)
+            elif "," in segment:
+                for token in segment.split(","):       # "London, New York, Singapore, Boston"
+                    tok = token.strip()
+                    if tok.lower() in HUB_STATES and not _foreign_marker(tok):
+                        add(_canonical_us(tok))
+        if structured_us and not out:
+            add(_canonical_us(text) or ("United States", "us"))
+    if not out:                                   # "United States and Canada", "Europe or US"
+        for place in places:
+            if place.country and not _is_us_country(place.country):
+                continue
+            for part in SEGMENT_SPLIT_RE.split(_norm(place.text)):
+                if part and _ONLY_US_RE.match(part.strip()):
+                    add(("United States", "us"))
+    # A bare state ("California") or "United States" adds nothing when a city covers it.
+    keys = list(out)
+    for k in keys:
+        if k == "us" and len(out) > 1:
+            out.pop(k, None)
+        elif k.startswith("|") and any(o.endswith(k) and o != k for o in out):
+            out.pop(k, None)
+    return "; ".join(out.values())

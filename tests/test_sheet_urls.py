@@ -31,11 +31,11 @@ class FormulaSheet:
             shown.append([("Apply" if str(v).startswith("=HYPERLINK") else v) for v in r])
         return shown
 
-    def batch_get(self, ranges, value_render_option=None):
+    def batch_get(self, ranges, value_render_option=None, date_time_render_option=None):
         self.batch_calls.append((tuple(ranges), value_render_option))
         rows = [self.header] + ([self.late] if self.late else []) + self.rows   # a row inserted meanwhile
-        ki, li = self.header.index("Job Key"), self.header.index("Apply Link")
-        return [[[r[ki]] for r in rows], [[r[li]] if li < len(r) else [] for r in rows]]
+        cols = [self.header.index(n) for n in ("Job Key", "Apply Link", "Discovered") if n in self.header]
+        return [[[r[c]] if c < len(r) else [] for r in rows] for c in cols]
 
 
 def row(key, url, company="Twitch", status=""):
@@ -55,7 +55,7 @@ class ReadRowsTests(unittest.TestCase):
     def test_corrupted_key_row_is_still_found_by_url(self):
         ws = FormulaSheet(HEADER, [row(" witch:8700578002", self.URL, " witch", "Applied")])
         rows = read_rows(ws, HEADER)
-        self.assertEqual(ws.batch_calls, [(("H:H", "G:G"), "FORMULA")])
+        self.assertEqual(ws.batch_calls, [(("H:H", "G:G", "F:F"), "FORMULA")])
         self.assertEqual(rows[1][LI], formula(self.URL))
         self.assertEqual(rows[1][HEADER.index("Status")], "Applied")    # other cells as displayed
         seen, _ = state_from_rows(rows, HEADER, {"Twitch": "twitch"})
