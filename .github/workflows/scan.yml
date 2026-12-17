@@ -1,10 +1,8 @@
 name: scan
 
-# Production scanner. The hourly schedule is intentionally NOT enabled yet: deployment adds the
-# `schedule` trigger below after the manual dry run and the sheet header migration are approved.
-#
-#   schedule:
-#     - cron: "17 * * * *"   # hourly, offset from minute zero; runs only on the default branch
+# Production scanner: hourly at minute 17 (schedules run only from the default branch).
+# GitHub pauses scheduled workflows after 60 days without repository activity; see README
+# "Operations" for how to recognise and recover from that.
 
 permissions:
   contents: read
@@ -14,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:

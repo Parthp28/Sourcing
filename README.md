@@ -203,7 +203,28 @@ Secrets (GitHub Actions only): `GOOGLE_SERVICE_ACCOUNT_JSON`, `SHEET_ID`, `SOURC
 |---|---|---|
 | `validate-v2` | push to `sourcing-v2` | none: tests, registry validation, source health and a live dry run; only aggregate reports are uploaded |
 | `registry-health` | manual | none |
-| `scan` | manual (hourly schedule added at deployment) | production only when `dry_run` is false |
+| `scan` | hourly at minute 17, and manual | production; manual runs only when `dry_run` is false |
+
+## Operations
+
+Production runs entirely on GitHub Actions; no local machine needs to be on.
+
+- **Concurrency:** `scan` uses the `hourly-scan` concurrency group without cancellation, so a run
+  never overlaps another; a run that would start while one is active waits.
+- **Workday retry:** sources marked `challenged` are attempted only by the run that starts in the
+  06:00 Pacific hour; every run's `health.md` lists them as held or recovered.
+- **Source health:** each run uploads `scan-health` (aggregate counts only, kept 7 days). The
+  manual `registry-health` workflow probes every configured source.
+- **Inactivity pause:** GitHub disables scheduled workflows in a public repository after 60 days
+  without repository activity. Signs: no new `scan` runs in the Actions tab, the workflow shows
+  "This scheduled workflow is disabled because there hasn't been activity in this repository for
+  at least 60 days", `gh workflow list --all` shows `scan  disabled_inactivity`, and job alert
+  emails stop. Recovery: Actions -> scan -> "Enable workflow" (or `gh workflow enable scan`), then
+  optionally "Run workflow" with `dry_run` unchecked to catch up; jobs still listed are picked up
+  as New. Any commit to the repository resets the 60-day window. GitHub emails the repository
+  owner before disabling a workflow.
+- **Failures:** a run fails (and GitHub emails the owner) when more than 25% of attempted sources
+  fail with errors; bot challenges and rate limits are reported but do not fail the run.
 
 ## Running locally
 
