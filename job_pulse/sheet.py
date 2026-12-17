@@ -122,16 +122,33 @@ def read_rows(ws, header: list[str]) -> list[list[str]]:
     if "Apply Link" not in header or "Job Key" not in header:
         return rows
     ki, li = header.index("Job Key"), header.index("Apply Link")
-    key_col, link_col = _col(ki + 1), _col(li + 1)
-    keys, links = ws.batch_get([f"{key_col}:{key_col}", f"{link_col}:{link_col}"], value_render_option="FORMULA")
-    flat = lambda vr: [str(r[0]) if r else "" for r in vr]
-    keys, links = flat(keys), flat(links)
-    by_key = {k: links[i] for i, k in enumerate(keys) if k and i < len(links) and links[i]}
+    di = header.index("Discovered") if "Discovered" in header else None
+    cols = [ki, li] + ([di] if di is not None else [])
+    ranges = [f"{_col(c + 1)}:{_col(c + 1)}" for c in cols]
+    got = ws.batch_get(ranges, value_render_option="FORMULA", date_time_render_option="SERIAL_NUMBER")
+    flat = lambda vr: [r[0] if r else "" for r in vr]
+    keys, links = [str(x) for x in flat(got[0])], [str(x) for x in flat(got[1])]
+    disc = flat(got[2]) if di is not None else []
+    found = {k: i for i, k in enumerate(keys) if k}
     for row in rows[1:]:
-        if ki < len(row) and row[ki] in by_key:
+        i = found.get(row[ki]) if ki < len(row) else None
+        if i is None:
+            continue
+        if i < len(links) and links[i]:
             row.extend([""] * (li + 1 - len(row)))
-            row[li] = by_key[row[ki]]
+            row[li] = links[i]
+        if di is not None:
+            serial = disc[i] if i < len(disc) else ""
+            if isinstance(serial, (int, float)) and not isinstance(serial, bool):
+                row.extend([""] * (di + 1 - len(row)))
+                row[di] = serial_to_text(serial)       # date-time cells, whatever their display format
     return rows
+
+
+def serial_to_text(serial: float) -> str:
+    """Sheets date serial (days since 1899-12-30, wall time) -> 'YYYY-MM-DD HH:MM:SS'."""
+    from datetime import datetime, timedelta
+    return (datetime(1899, 12, 30) + timedelta(seconds=round(float(serial) * 86400))).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def state_from_rows(rows: list[list[str]], header: list[str], company_ids: dict[str, str]) -> tuple[SeenIndex, TrackingState]:

@@ -28,7 +28,7 @@ from job_pulse.dedup import SeenIndex, canonical_url, description_hash, fingerpr
 from job_pulse.fetchers import Job, adapter_for
 from job_pulse.filters import evaluate, title_gate
 from job_pulse.http import FetchError, HttpClient
-from job_pulse.locations import classify_location
+from job_pulse.locations import classify_location, display_us_locations
 from job_pulse.priority import description_status
 from job_pulse.profile import Profile, from_env
 from job_pulse.registry import Company
@@ -86,7 +86,11 @@ def _record(job: Job, ev, discovered: str) -> dict[str, Any]:
     exp = ev.experience if ev.experience and ev.experience != "Not stated" else ""
     return {
         "key": job.key, "legacy_key": job.legacy_key, "company": job.company, "company_id": job.company_id,
-        "ats": job.ats, "title": job.title, "location": job.location,
+        "ats": job.ats, "title": job.title,
+        # displayed location: verified US places only; the full original list stays in location_raw
+        "location": display_us_locations(job.places) or ("United States" if ev.location and ev.location.accepted
+                                                          else job.location),
+        "location_raw": job.location,
         "us_location": ev.location.us_location if ev.location else "",
         "location_basis": ev.location.reason if ev.location else "", "work_type": job.work_type, "posted": job.posted,
         "discovered": discovered, "url": canonical_url(job.url), "requisition_id": job.requisition_id,
@@ -218,7 +222,8 @@ def run_scan(companies: list[Company], seen: SeenIndex, http: HttpClient | None 
     profile = profile or from_env()
     t0 = time.monotonic()
     now = now or datetime.now(timezone.utc)
-    discovered = now.astimezone(PACIFIC).strftime("%Y-%m-%d %H:%M:%S %Z")
+    # Pacific wall time without a zone suffix, so Sheets stores it as a real date-time value.
+    discovered = now.astimezone(PACIFIC).strftime("%Y-%m-%d %H:%M:%S")
     for c in companies:
         if not c.scannable:
             raise ValueError(f"refusing to scan non-scannable company {c.name}")

@@ -55,7 +55,7 @@ class PipelineTests(unittest.TestCase):
         got = sorted((r["key"], r["title"], r["location"], r["priority"]) for r in result.accepted)
         self.assertEqual(got, [("acme:1", "Software Engineer, New Grad", "San Francisco, CA", "HIGH"),
                                ("acme:10", "Software Engineer, New Grad", "San Francisco, CA", "HIGH"),
-                               ("acme:11", "Software Engineer II", "Remote - US", "MEDIUM")])
+                               ("acme:11", "Software Engineer II", "Remote (US)", "MEDIUM")])
         for r in result.accepted:
             self.assertTrue(classify_location(r["location"]).accepted)
             self.assertNotIn("gh_src", r["url"])
