@@ -48,3 +48,7 @@ venv/
 
 # Local dry-run outputs
 out/
+
+# Apps Script deployment binding (identifies the private sheet script)
+.clasp.json
+.clasprc.json

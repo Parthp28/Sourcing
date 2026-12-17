@@ -221,10 +221,31 @@ Production runs entirely on GitHub Actions; no local machine needs to be on.
   at least 60 days", `gh workflow list --all` shows `scan  disabled_inactivity`, and job alert
   emails stop. Recovery: Actions -> scan -> "Enable workflow" (or `gh workflow enable scan`), then
   optionally "Run workflow" with `dry_run` unchecked to catch up; jobs still listed are picked up
-  as New. Any commit to the repository resets the 60-day window. GitHub emails the repository
-  owner before disabling a workflow.
+  as New. Any commit to the repository resets the 60-day window.
 - **Failures:** a run fails (and GitHub emails the owner) when more than 25% of attempted sources
   fail with errors; bot challenges and rate limits are reported but do not fail the run.
+
+## Job alert emails
+
+`apps_script/Code.js` is a Google Apps Script bound to the tracker sheet. It runs on Google's
+servers under the sheet owner's account (no service-account key, password or paid service) and
+emails that account:
+
+- hourly, one combined email listing rows with Discovery = New and Classification HIGH or MEDIUM
+  that were not emailed before, HIGH first: company, title, US location, internship / full-time,
+  priority, discovery time (Pacific), the real application URL and a link to the sheet;
+- nothing for REVIEW, Baseline or historical rows, availability changes, or when nothing qualifies.
+
+Each emailed Job Key is recorded in the script's properties only after the email is accepted, so a
+failed send is retried the next hour and a job is never emailed twice. Only rows discovered in the
+last 14 days are candidates; keys are remembered for 45 days. A script lock prevents overlapping
+runs. The script only reads the sheet. Apps Script emails the owner if a run fails.
+
+Tests (mocked Google services): `node --test apps_script/notifier.test.js`.
+
+Deployment (once): bind the script to the sheet with `clasp` (`.clasp.json` is gitignored), then
+run `setup()` in the Apps Script editor and approve the permissions; it installs the hourly trigger
+and sends a `[TEST]` email.
 
 ## Running locally
 
