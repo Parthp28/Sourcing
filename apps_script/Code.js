@@ -1,4 +1,6 @@
 /**
+ * @OnlyCurrentDoc
+ *
  * Sourcing job alerts: a Google Apps Script bound to the sourcing Google Sheet.
  *
  * Hourly (installable time-driven trigger), it emails the sheet owner one combined message listing
@@ -17,6 +19,9 @@
  *
  * Run setup() once from the Apps Script editor: it installs the hourly trigger and sends a
  * clearly labelled test email.
+ *
+ * Permissions (detected by the editor; @OnlyCurrentDoc limits sheet access to this spreadsheet):
+ *   view this spreadsheet, send email as you, manage this script's triggers, see your email address.
  */
 
 var CONFIG = {

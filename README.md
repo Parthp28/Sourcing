@@ -243,9 +243,11 @@ runs. The script only reads the sheet. Apps Script emails the owner if a run fai
 
 Tests (mocked Google services): `node --test apps_script/notifier.test.js`.
 
-Deployment (once): bind the script to the sheet with `clasp` (`.clasp.json` is gitignored), then
-run `setup()` in the Apps Script editor and approve the permissions; it installs the hourly trigger
-and sends a `[TEST]` email.
+Deployment (once, no extra tooling): in the sheet open Extensions -> Apps Script, replace the
+editor's `Code.gs` with `apps_script/Code.js`, save, select `setup` and click Run, then approve the
+permissions (`@OnlyCurrentDoc` limits them to: view this spreadsheet, send email as you, manage the
+script's triggers, see your email address). `setup()` installs the hourly trigger and sends a
+`[TEST]` email.
 
 ## Running locally
 
