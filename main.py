@@ -25,7 +25,7 @@ from job_pulse.http import HttpClient
 from job_pulse.pipeline import ScanResult, run_scan
 from job_pulse.profile import from_env, problems as profile_problems
 from job_pulse.registry import load_registry, scannable
-from job_pulse.sheet import (HEADER, append_rows, build_row, ensure_header, open_sheet, state_from_rows,
+from job_pulse.sheet import (HEADER, append_rows, build_row, ensure_header, open_sheet, read_rows, state_from_rows,
                              today_pacific, update_tracking)
 from job_pulse.tracking import TrackingState, availability_updates, label_discovery, record_new
 
@@ -217,7 +217,7 @@ def main(argv=None) -> int:
         if header != HEADER:
             print("sheet header lacks the v2 columns; run once with --migrate-sheet-header", file=sys.stderr)
             return 2
-        seen, tracking = state_from_rows(ws.get_all_values(), header, name_to_id)
+        seen, tracking = state_from_rows(read_rows(ws, header), header, name_to_id)
 
     result = run_scan(targets, seen, HttpClient(), workers=args.workers, max_details=args.max_details)
     label_discovery(result.accepted, tracking, today)

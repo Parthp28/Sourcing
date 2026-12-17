@@ -110,6 +110,30 @@ def _company_id(key: str, company: str, company_ids: dict[str, str], registry_id
     return company_ids.get(company, company)
 
 
+def read_rows(ws, header: list[str]) -> list[list[str]]:
+    """All rows as displayed, except Apply Link, which carries the cell formula.
+
+    Formatted values render =HYPERLINK("url", "Apply") as just "Apply", which hid every existing
+    destination URL from de-duplication. The Job Key and Apply Link columns are read together in
+    one formula-mode request and joined to the rows by Job Key, so a row inserted between the two
+    reads cannot misalign links.
+    """
+    rows = ws.get_all_values()
+    if "Apply Link" not in header or "Job Key" not in header:
+        return rows
+    ki, li = header.index("Job Key"), header.index("Apply Link")
+    key_col, link_col = _col(ki + 1), _col(li + 1)
+    keys, links = ws.batch_get([f"{key_col}:{key_col}", f"{link_col}:{link_col}"], value_render_option="FORMULA")
+    flat = lambda vr: [str(r[0]) if r else "" for r in vr]
+    keys, links = flat(keys), flat(links)
+    by_key = {k: links[i] for i, k in enumerate(keys) if k and i < len(links) and links[i]}
+    for row in rows[1:]:
+        if ki < len(row) and row[ki] in by_key:
+            row.extend([""] * (li + 1 - len(row)))
+            row[li] = by_key[row[ki]]
+    return rows
+
+
 def state_from_rows(rows: list[list[str]], header: list[str], company_ids: dict[str, str]) -> tuple[SeenIndex, TrackingState]:
     """Index existing sheet rows. company_ids maps display name -> registry id."""
     seen, tracking = SeenIndex(), TrackingState()
